@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Poem Video App</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: linear-gradient(135deg, #1e1b4b, #4c1d95, #be185d);
+      color: #fff;
+      min-height: 100vh;
+    }
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      background: rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(12px);
+      border-radius: 20px;
+      padding: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    }
+    .lang-bar {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+    .lang-btn {
+      flex: 1;
+      padding: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.25);
+      color: #fff;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .lang-btn.active {
+      background: #ec4899;
+      border-color: #ec4899;
+      font-weight: bold;
+    }
+    h1 {
+      text-align: center;
+      font-size: 22px;
+      margin: 4px 0 14px;
+    }
+    .stage {
+      width: 100%;
+      aspect-ratio: 9 / 16;
+      max-height: 360px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: linear-gradient(160deg, #312e81, #701a75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      margin-bottom: 14px;
+      position: relative;
+    }
+    .stage img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.5s ease;
+    }
+    .stage.playing img {
+      animation: colorfulZoom 10s ease-in-out infinite alternate;
+    }
+    @keyframes colorfulZoom {
+      0% { transform: scale(1) rotate(0deg); filter: brightness(1) saturate(1.1); }
+      100% { transform: scale(1.12) rotate(1deg); filter: brightness(1.1) saturate(1.3); }
+    }
+    .subtitle {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      background: rgba(0, 0, 0, 0.6);
+      padding: 8px 12px;
+      border-radius: 10px;
+      text-align: center;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+    label { display: block; font-size: 13px; margin: 10px 0 6px; opacity: 0.95; }
+    input[type="file"], textarea {
+      width: 100%;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      background: rgba(0, 0, 0, 0.25);
+      color: #fff;
+      font-size: 14px;
+    }
+    textarea { min-height: 90px; resize: vertical; }
+    .btns {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .action-btn {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: bold;
+      color: #fff;
+      cursor: pointer;
+    }
+    .play-btn { background: #10b981; }
+    .stop-btn { background: #ef4444; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="lang-bar">
+      <button class="lang-btn" onclick="setLang('en')" id="btn-en">English</button>
+      <button class="lang-btn" onclick="setLang('hi')" id="btn-hi">हिंदी</button>
+      <button class="lang-btn active" onclick="setLang('ur')" id="btn-ur">اردو</button>
+    </div>
+
+    <h1 id="title">میرا پرسنل پوئم ویڈیو ایپ</h1>
+
+    <div class="stage" id="stage">
+      <img id="preview" src="" alt="" style="display:none;">
+      <div id="placeholder" style="text-align:center; padding:16px; opacity:0.8;">تصویر منتخب کریں</div>
+      <div class="subtitle" id="subtitle" style="display:none;"></div>
+    </div>
+
+    <label id="lbl-img" for="imgInput">1. نظم کی تصویر اپ لوڈ کریں:</label>
+    <input type="file" id="imgInput" accept="image/*">
+
+    <label id="lbl-text" for="poemText">2. اپنی نظم یہاں لکھیں:</label>
+    <textarea id="poemText" placeholder="یہاں نظم لکھیں..."></textarea>
+
+    <div class="btns">
+      <button class="action-btn play-btn" id="playBtn" onclick="playPoem()">▶ چلائیں</button>
+      <button class="action-btn stop-btn" id="stopBtn" onclick="stopPoem()">■ روکیں</button>
+    </div>
+  </div>
+
+  <script>
+    const texts = {
+      en: {
+        dir: 'ltr', lang: 'en-US',
+        title: 'My Personal Poem Video App',
+        placeholder: 'Select an image',
+        lblImg: '1. Upload poem image:',
+        lblText: '2. Write your poem here:',
+        poemPlaceholder: 'Write your poem here...',
+        play: '▶ Play',
+        stop: '■ Stop'
+      },
+      hi: {
+        dir: 'ltr', lang: 'hi-IN',
+        title: 'मेरा पर्सनल पोएम वीडियो ऐप',
+        placeholder: 'तस्वीर चुनें',
+        lblImg: '1. कविता की तस्वीर अपलोड करें:',
+        lblText: '2. अपनी कविता यहाँ लिखें:',
+        poemPlaceholder: 'यहाँ कविता लिखें...',
+        play: '▶ चलाएँ',
+        stop: '■ रोकें'
+      },
+      ur: {
+        dir: 'rtl', lang: 'ur-PK',
+        title: 'میرا پرسنل پوئم ویڈیو ایپ',
+        placeholder: 'تصویر منتخب کریں',
+        lblImg: '1. نظم کی تصویر اپ لوڈ کریں:',
+        lblText: '2. اپنی نظم یہاں لکھیں:',
+        poemPlaceholder: 'یہاں نظم لکھیں...',
+        play: '▶ چلائیں',
+        stop: '■ روکیں'
+      }
+    };
+
+    let currentLang = 'ur';
+
+    function setLang(l) {
+      currentLang = l;
+      const t = texts[l];
+      document.documentElement.lang = l;
+      document.documentElement.dir = t.dir;
+      document.getElementById('title').textContent = t.title;
+      document.getElementById('placeholder').textContent = t.placeholder;
+      document.getElementById('lbl-img').textContent = t.lblImg;
+      document.getElementById('lbl-text').textContent = t.lblText;
+      document.getElementById('poemText').placeholder = t.poemPlaceholder;
+      document.getElementById('playBtn').textContent = t.play;
+      document.getElementById('stopBtn').textContent = t.stop;
+      document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('btn-' + l).classList.add('active');
+    }
+
+    document.getElementById('imgInput').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        const img = document.getElementById('preview');
+        img.src = ev.target.result;
+        img.style.display = 'block';
+        document.getElementById('placeholder').style.display = 'none';
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function playPoem() {
+      stopPoem();
+      const text = document.getElementById('poemText').value.trim();
+      const stage = document.getElementById('stage');
+      const sub = document.getElementById('subtitle');
+      stage.classList.add('playing');
+      if (text) {
+        sub.textContent = text;
+        sub.style.display = 'block';
+        if ('speechSynthesis' in window) {
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = texts[currentLang].lang;
+          utter.rate = 0.9;
+          utter.onend = () => stage.classList.remove('playing');
+          window.speechSynthesis.speak(utter);
+        }
+      }
+    }
+
+    function stopPoem() {
+      document.getElementById('stage').classList.remove('playing');
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
+  </script>
+</body>
+</html>
